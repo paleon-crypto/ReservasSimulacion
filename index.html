@@ -1,0 +1,768 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Agenda del Centro de Simulación</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#1c2430;--mut:#667085;--line:#e4e7ec;--brand:#0f766e;--on-brand:#fff;
+--free:#ecfdf5;--free-b:#a7f3d0;--res:#fef3c7;--res-b:#fcd34d;--cls:#eceff3;--danger:#b42318}
+@media(prefers-color-scheme:dark){:root{--bg:#10151c;--card:#171e27;--ink:#e8ecf1;--mut:#9aa6b5;--line:#273140;--brand:#2dd4bf;--on-brand:#04211e;
+--free:#0f2f2a;--free-b:#1f5f55;--res:#3a2f0e;--res-b:#7a5f12;--cls:#202a36;--danger:#f97066}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{padding:20px 16px 8px;max-width:860px;margin:0 auto;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+h1{font-size:1.35rem;margin:0}
+h2{font-size:1.05rem;margin:0 0 10px}
+main{max-width:860px;margin:0 auto;padding:8px 16px 48px}
+.mut{color:var(--mut);font-size:.9rem}
+button{font:inherit;cursor:pointer}
+.primary{background:var(--brand);color:var(--on-brand);border:0;border-radius:10px;padding:10px 16px;font-weight:600}
+.primary:disabled{opacity:.6;cursor:default}
+.ghost{background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:9px 14px}
+.danger{color:var(--danger)}
+.small{padding:5px 10px;font-size:.85rem;border-radius:8px}
+.banner{background:var(--res);border:1px solid var(--res-b);border-radius:10px;padding:10px 14px;margin:8px 0 12px;font-size:.92rem}
+.weekbar{display:flex;align-items:center;gap:8px;margin:12px 0}
+.weekbar .label{flex:1;text-align:center;font-weight:600}
+.days{display:grid;gap:6px;margin-bottom:14px}
+.day{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 2px;text-align:center;color:var(--ink)}
+.day b{display:block;font-size:.88rem}
+.day span{font-size:.72rem;color:var(--mut)}
+.day.sel{border-color:var(--brand);box-shadow:0 0 0 2px var(--brand) inset}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:16px}
+table.grid{width:100%;border-collapse:separate;border-spacing:0 6px}
+table.grid th{font-weight:600;font-size:.85rem;color:var(--mut);text-align:center}
+table.grid th.hr{text-align:left;white-space:nowrap;padding-right:8px;width:1%}
+.cell{width:100%;min-height:46px;border-radius:10px;border:1px solid var(--line);padding:6px;font-size:.82rem;text-align:center;background:var(--cls);color:var(--mut);overflow-wrap:anywhere}
+.cell.libre{background:var(--free);border-color:var(--free-b);color:var(--ink);font-weight:600}
+.cell.libre:hover{outline:2px solid var(--brand)}
+.cell.reservado{background:var(--res);border-color:var(--res-b);color:var(--ink);cursor:default}
+.cell.pasado{opacity:.45;cursor:default}
+.cell.clase{cursor:default;font-size:.74rem}
+table.list{width:100%;border-collapse:collapse;font-size:.9rem}
+table.list td,table.list th{padding:7px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+form.inline{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;align-items:end;margin-top:12px}
+label{display:block;font-size:.85rem;color:var(--mut)}
+input,select,textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px;margin-top:3px}
+textarea{resize:vertical}
+input[type=checkbox]{width:auto;margin:0 6px 0 0;vertical-align:-2px}
+dialog{border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);padding:20px;width:min(440px,calc(100vw - 24px));max-height:92vh;overflow:auto}
+details.items{border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+details.items summary{cursor:pointer;font-weight:600;font-size:.92rem}
+details.items[open] summary{margin-bottom:8px}
+.items .grp{font-size:.75rem;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);margin:10px 0 4px}
+.items .list{max-height:34vh;overflow:auto}
+.it{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 0;border-bottom:1px solid var(--line);font-size:.9rem}
+.it small{color:var(--mut)}
+.it input{width:72px;margin:0;padding:6px}
+.it[hidden]{display:none}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog form{display:grid;gap:10px}
+#impDlg{width:min(640px,calc(100vw - 24px))}
+.scroll{max-height:42vh;overflow:auto;border:1px solid var(--line);border-radius:10px}
+.row{display:flex;gap:8px;justify-content:flex-end;margin-top:4px}
+.err{color:var(--danger);margin:0;font-size:.9rem}
+.warn{background:var(--res);border:1px solid var(--res-b);border-radius:8px;padding:8px 10px;font-size:.85rem;margin:0}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;text-align:center}
+#toast.show{opacity:1}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:.8rem;color:var(--mut);margin-bottom:6px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:4px;vertical-align:-1px;border:1px solid var(--line)}
+.importbox{border:1px dashed var(--line);border-radius:12px;padding:12px;margin:10px 0}
+.importbox p{margin:4px 0 10px}
+.filebtn{display:inline-block;cursor:pointer;color:var(--ink)}
+a.ghost{display:inline-block;text-decoration:none;color:var(--ink);font:inherit}
+.okmark{font-size:2rem;line-height:1;color:var(--brand)}
+.btnrow{display:flex;gap:8px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1 id="title">Agenda del centro</h1>
+    <div class="mut" id="sub">Cargando…</div>
+  </div>
+  <button class="ghost" id="adminBtn">Administrador</button>
+</header>
+<main>
+  <div id="banner"></div>
+  <div class="weekbar">
+    <button class="ghost" id="prev" aria-label="Semana anterior">←</button>
+    <div class="label" id="weekLabel"></div>
+    <button class="ghost" id="next" aria-label="Semana siguiente">→</button>
+    <button class="ghost" id="today">Hoy</button>
+  </div>
+  <div class="days" id="days"></div>
+  <div class="legend">
+    <span><i style="background:var(--free)"></i>Libre</span>
+    <span><i style="background:var(--res)"></i>Reservado</span>
+    <span><i style="background:var(--cls)"></i>Clase del semestre / no disponible</span>
+  </div>
+  <div id="grid"></div>
+  <section id="admin" hidden></section>
+</main>
+
+<dialog id="bookDlg">
+  <form id="bookForm">
+    <h2>Reservar sala</h2>
+    <p class="mut" id="bookWhen" style="margin:0"></p>
+    <label>Duración<select id="bDur"></select></label>
+    <label>Nombre completo<input id="bName" required maxlength="100" autocomplete="name"></label>
+    <label>Correo<input id="bMail" type="email" required maxlength="120" autocomplete="email"></label>
+    <label>Número de estudiantes<input id="bQty" type="number" min="1" required></label>
+    <label>Asignatura o actividad<input id="bWhy" maxlength="200" placeholder="Ej. Práctica de signos vitales"></label>
+    <details class="items" id="bItemsBox">
+      <summary id="bItemsSum">Insumos y equipos para tu práctica (opcional)</summary>
+      <input id="bFilter" type="search" placeholder="Buscar insumo o equipo…" style="margin:0 0 4px">
+      <div class="list" id="bItems"></div>
+      <label style="margin-top:8px">Otros materiales que necesites<textarea id="bOtros" rows="2" maxlength="300" placeholder="Algo que no aparece en la lista"></textarea></label>
+    </details>
+    <p class="err" id="bErr" hidden></p>
+    <div class="row">
+      <button type="button" class="ghost" id="bCancel">Cancelar</button>
+      <button class="primary" id="bSend">Confirmar reserva</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="okDlg">
+  <div style="display:grid;gap:10px">
+    <div class="okmark" aria-hidden="true">✓</div>
+    <h2 style="margin:0">Reserva confirmada</h2>
+    <p id="okInfo" style="margin:0"></p>
+    <p class="mut" id="okMail" style="margin:0"></p>
+    <div class="btnrow">
+      <a class="ghost" id="okGoogle" target="_blank" rel="noopener">Agregar a Google Calendar</a>
+      <button type="button" class="ghost" id="okIcs">Descargar .ics (Outlook, Apple)</button>
+    </div>
+    <div class="row"><button type="button" class="primary" id="okClose">Listo</button></div>
+  </div>
+</dialog>
+
+<dialog id="loginDlg">
+  <form id="loginForm">
+    <h2>Acceso de administrador</h2>
+    <label>Clave<input id="lKey" type="password" required autocomplete="current-password"></label>
+    <p class="err" id="lErr" hidden></p>
+    <div class="row">
+      <button type="button" class="ghost" id="lCancel">Cancelar</button>
+      <button class="primary">Entrar</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="impDlg">
+  <form id="impForm">
+    <h2 id="impTitle">Revisar horario antes de cargarlo</h2>
+    <p class="mut" id="impSummary" style="margin:0"></p>
+    <div class="scroll"><table class="list" id="impTable"></table></div>
+    <p class="warn" id="impWarn" hidden></p>
+    <label style="color:var(--ink)"><input type="checkbox" id="impReplace" checked><span id="impReplaceTxt">Reemplazar el horario actual (recomendado al empezar un semestre)</span></label>
+    <p class="err" id="impErr" hidden></p>
+    <div class="row">
+      <button type="button" class="ghost" id="impCancel">Cancelar</button>
+      <button class="primary" id="impSend">Cargar horario</button>
+    </div>
+  </form>
+</dialog>
+<div id="toast" role="status"></div>
+
+<script>
+// ============ PEGA AQUÍ la URL de tu aplicación web de Apps Script ============
+const API_URL = 'https://script.google.com/macros/s/AKfycbypE7UtLh3frF6yaEBBb0OhthnvtcUCYEJwFWLnzwMIWyN1pQJrFIZJuGi3Py7cKjKbhw/exec';
+// ==============================================================================
+
+const DEMO = API_URL.indexOf('PEGA_AQUI') >= 0;
+const $ = id => document.getElementById(id);
+const pad = n => String(n).padStart(2, '0');
+const DAY_SHORT = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
+const DAY_LONG = ['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+const MONTHS = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ymd = d => d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate());
+const parseYmd = s => { const p = s.split('-').map(Number); return new Date(p[0], p[1]-1, p[2]); };
+const toMin = t => { const p = t.split(':').map(Number); return p[0]*60 + p[1]; };
+const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate()+n); return x; };
+
+const state = { cfg: null, blocks: [], reservas: [], horario: [], catalogo: [], date: null, admin: null };
+
+// ---------- ocupación de un bloque ----------
+function blocker(horario, reservas, fecha, sala, s, e) {
+  const wd = parseYmd(fecha).getDay();
+  for (const c of horario) {
+    if (Number(c.dia) === wd && (c.sala === sala || c.sala === 'Ambas') && toMin(c.inicio) < e && toMin(c.fin) > s)
+      return { type: 'clase', label: c.etiqueta };
+  }
+  for (const r of reservas) {
+    if (r.fecha === fecha && r.sala === sala && toMin(r.inicio) < e && toMin(r.fin) > s)
+      return { type: 'reservado', r };
+  }
+  return null;
+}
+function slotInfo(fecha, sala, bi) {
+  const b = state.blocks[bi];
+  const x = blocker(state.horario, state.reservas, fecha, sala, b.s, b.e);
+  if (x) return x;
+  const d = parseYmd(fecha);
+  if (new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, b.s) < new Date()) return { type: 'pasado' };
+  return { type: 'libre' };
+}
+
+// ---------- API (real o demostración) ----------
+async function api(payload) {
+  if (DEMO) return demoApi(payload);
+  const r = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) });
+  return r.json();
+}
+
+const DEMO_CFG = {
+  centro: 'Centro de Simulación (demo)', rooms: ['Simulación 1', 'Simulación 2'], capacity: 10, maxBlocks: 3, days: [1,2,3,4,5,6], tz: 'America/Guayaquil',
+  blocks: [['07:30','09:00'],['09:15','10:45'],['11:00','12:30'],['12:45','14:15'],['14:30','16:00'],['16:15','17:45'],['18:15','19:45'],['20:00','21:30']]
+    .map(b => ({ inicio: b[0], fin: b[1] }))
+};
+// Horario de ejemplo (leído de Horario_Prueba_CS.xlsx)
+const DEMO_SEED = /*SEED_START*/[]/*SEED_END*/;
+// Catálogo de ejemplo SOLO para la demostración (en tu servicio real empieza vacío)
+const DEMO_CAT = [
+  ['Maniquí de RCP adulto', 'Equipo', 2], ['Monitor de signos vitales', 'Equipo', 2], ['Desfibrilador de práctica', 'Equipo', 1],
+  ['Tensiómetro', 'Equipo', 6], ['Estetoscopio', 'Equipo', 10], ['Camilla', 'Equipo', 2],
+  ['Guantes de examen (caja)', 'Insumo', null], ['Mascarillas quirúrgicas', 'Insumo', null], ['Jeringas 5 ml', 'Insumo', null],
+  ['Gasas estériles', 'Insumo', null], ['Alcohol antiséptico', 'Insumo', null], ['Catéter IV 20G', 'Insumo', null]
+].map((c, i) => ({ id: 'c' + i, nombre: c[0], tipo: c[1], stock: c[2] }));
+let memDb = null;
+function demoDb() {
+  try { const s = localStorage.getItem('agenda_demo_v3'); if (s) return JSON.parse(s); } catch (e) {}
+  if (memDb) return memDb;
+  return { horario: DEMO_SEED.map((c, i) => ({ id: 's' + i, ...c })), reservas: [], catalogo: DEMO_CAT };
+}
+function demoSave(db) { memDb = db; try { localStorage.setItem('agenda_demo_v3', JSON.stringify(db)); } catch (e) {} }
+const rid = () => Math.random().toString(36).slice(2, 10);
+async function demoApi(p) {
+  const db = demoDb();
+  const pub = () => ({ ok: true, config: DEMO_CFG, catalogo: db.catalogo,
+    horario: db.horario.map(c => ({ dia: c.dia, inicio: c.inicio, fin: c.fin, sala: c.sala, etiqueta: /no disponible/i.test(c.etiqueta) ? 'No disponible' : '' })),
+    reservas: db.reservas.map(r => ({ fecha: r.fecha, inicio: r.inicio, fin: r.fin, sala: r.sala,
+      eq: (r.items || []).filter(i => i.t === 'Equipo').map(i => ({ id: i.id, c: i.c })) })) });
+  if (p.action === 'init') return pub();
+  if (p.action === 'book') {
+    const s = toMin(p.inicio), e = toMin(p.fin);
+    if (blocker(db.horario, db.reservas, p.fecha, p.sala, s, e)) return { ok: false, error: 'Ese horario ya está ocupado.' };
+    const items = [];
+    for (const x of (p.insumos || [])) {
+      const it = db.catalogo.find(k => k.id === x.id);
+      if (!it || !(x.cantidad > 0)) continue;
+      if (it.tipo === 'Equipo' && it.stock != null) {
+        let used = 0;
+        db.reservas.forEach(r => { if (r.fecha === p.fecha && toMin(r.inicio) < e && toMin(r.fin) > s) (r.items || []).forEach(i => { if (i.id === it.id) used += i.c; }); });
+        if (used + x.cantidad > it.stock) return { ok: false, error: 'No hay suficientes unidades de "' + it.nombre + '" en ese horario (quedan ' + Math.max(0, it.stock - used) + ').' };
+      }
+      items.push({ id: it.id, n: it.nombre, t: it.tipo, c: x.cantidad });
+    }
+    const otros = (p.otros || '').trim();
+    const pedido = items.map(i => i.c + '× ' + i.n).join('; ') + (otros ? (items.length ? ' | ' : '') + 'Otros: ' + otros : '');
+    db.reservas.push({ id: rid(), fecha: p.fecha, inicio: p.inicio, fin: p.fin, sala: p.sala, nombre: p.nombre, correo: p.correo, cantidad: p.cantidad, motivo: p.motivo, items, otros, pedido });
+    demoSave(db); return { ok: true };
+  }
+  if (p.key !== 'demo') return { ok: false, error: 'Clave incorrecta (en la demostración es "demo").' };
+  if (p.action === 'adminList') return { ok: true, horario: db.horario, reservas: db.reservas };
+  if (p.action === 'adminCatAdd') {
+    if (db.catalogo.some(k => k.tipo === p.tipo && k.nombre.toLowerCase() === String(p.nombre).trim().toLowerCase())) return { ok: false, error: 'Ese artículo ya está en el catálogo.' };
+    db.catalogo.push({ id: rid(), nombre: String(p.nombre).trim(), tipo: p.tipo, stock: p.tipo === 'Equipo' && p.stock !== '' && p.stock != null ? Number(p.stock) : null });
+    demoSave(db); return { ok: true };
+  }
+  if (p.action === 'adminCatImport') {
+    if (p.reemplazar) db.catalogo = [];
+    p.items.forEach(c => { if (!db.catalogo.some(k => k.tipo === c.tipo && k.nombre.toLowerCase() === c.nombre.toLowerCase())) db.catalogo.push({ id: rid(), nombre: c.nombre, tipo: c.tipo, stock: c.stock === '' || c.stock == null ? null : Number(c.stock) }); });
+    demoSave(db); return { ok: true, importadas: p.items.length };
+  }
+  if (p.action === 'adminCatDelete') { db.catalogo = db.catalogo.filter(x => x.id !== p.id); demoSave(db); return { ok: true }; }
+  if (p.action === 'adminAddClass') {
+    db.horario.push({ id: rid(), dia: Number(p.dia), inicio: p.inicio, fin: p.fin, sala: p.sala, etiqueta: p.etiqueta });
+    demoSave(db); return { ok: true, conflictos: 0 };
+  }
+  if (p.action === 'adminImport') {
+    if (p.reemplazar) db.horario = [];
+    p.clases.forEach(c => db.horario.push({ id: rid(), dia: Number(c.dia), inicio: c.inicio, fin: c.fin, sala: c.sala, etiqueta: c.etiqueta }));
+    demoSave(db); return { ok: true, importadas: p.clases.length, conflictos: 0 };
+  }
+  if (p.action === 'adminDeleteClass') { db.horario = db.horario.filter(x => x.id !== p.id); demoSave(db); return { ok: true }; }
+  if (p.action === 'adminCancel') { db.reservas = db.reservas.filter(x => x.id !== p.id); demoSave(db); return { ok: true }; }
+  if (p.action === 'adminNewSemester') { db.horario = []; demoSave(db); return { ok: true }; }
+  return { ok: false, error: 'Acción desconocida.' };
+}
+
+// ---------- lector de horario en Excel ----------
+/*PARSE_START*/
+// Formato esperado: por cada día un título (LUNES, MARTES…), una fila "HORA | Sala 1 | Sala 2"
+// y debajo una fila por bloque ("07:30-09:00") con el texto de la clase en la columna de cada sala.
+// Las celdas combinadas (ej. "NO DISPONIBLE") se aplican a todas las filas y salas que cubren.
+function parseSchedule(XLSX, wb, rooms) {
+  const DAYS_MAP = { LUNES: 1, MARTES: 2, MIERCOLES: 3, JUEVES: 4, VIERNES: 5, SABADO: 6 };
+  const norm = s => String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().trim();
+  const p2 = n => String(n).padStart(2, '0');
+  const clean = v => String(v == null ? '' : v).replace(/\s*\d{1,2}:\d{2}\s*[-–]\s*\d{1,2}:\d{2}\s*$/, '').replace(/\s+/g, ' ').trim();
+  const clases = [], warnings = [];
+  let dayBlocks = 0;
+  for (const name of wb.SheetNames) {
+    const ws = wb.Sheets[name];
+    if (!ws || !ws['!ref']) continue;
+    const range = XLSX.utils.decode_range(ws['!ref']);
+    const merges = ws['!merges'] || [];
+    const raw = (r, c) => { const cell = ws[XLSX.utils.encode_cell({ r, c })]; return cell && cell.v != null ? String(cell.v) : ''; };
+    const val = (r, c) => {
+      const v = raw(r, c);
+      if (v) return v;
+      for (const m of merges) if (r >= m.s.r && r <= m.e.r && c >= m.s.c && c <= m.e.c) return raw(m.s.r, m.s.c);
+      return '';
+    };
+    const c0 = range.s.c;
+    let dia = null, cols = [], extra = false;
+    for (let r = range.s.r; r <= range.e.r; r++) {
+      const a = norm(val(r, c0));
+      if (DAYS_MAP[a]) { dia = DAYS_MAP[a]; cols = []; dayBlocks++; continue; }
+      if (dia && a.indexOf('HORA') === 0) {
+        cols = [];
+        for (let c = c0 + 1; c <= range.e.c; c++) if (String(val(r, c)).trim()) cols.push(c);
+        if (cols.length > rooms.length) extra = true;
+        continue;
+      }
+      const m = /(\d{1,2}):(\d{2})\s*[-–]\s*(\d{1,2}):(\d{2})/.exec(val(r, c0));
+      if (!dia || !m || !cols.length) continue;
+      const inicio = p2(m[1]) + ':' + m[2], fin = p2(m[3]) + ':' + m[4];
+      const use = cols.slice(0, rooms.length);
+      const texts = use.map(c => clean(val(r, c)));
+      if (use.length === 2 && rooms.length === 2 && texts[0] && texts[0] === texts[1]) {
+        clases.push({ dia, inicio, fin, sala: 'Ambas', etiqueta: texts[0] });
+      } else {
+        texts.forEach((t, i) => { if (t) clases.push({ dia, inicio, fin, sala: rooms[i], etiqueta: t }); });
+      }
+    }
+    if (extra) warnings.push('La hoja "' + name + '" tiene más columnas de salas que las configuradas; se ignoraron las sobrantes.');
+  }
+  if (!dayBlocks) warnings.unshift('No se encontraron días (LUNES, MARTES…) en el archivo. Revisa que tenga el mismo formato del horario de ejemplo.');
+  return { clases, warnings };
+}
+/*PARSE_END*/
+
+// ---------- lector del catálogo de insumos y equipos en Excel ----------
+/*PARSECAT_START*/
+// Formato esperado: una fila de títulos con "Nombre", "Tipo" (Insumo o Equipo) y "Unidades" (opcional, solo equipos).
+function parseCatalog(XLSX, wb) {
+  const norm = s => String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().trim();
+  const items = [], warnings = [], seen = {};
+  let tipoDesconocido = 0, headerFound = false;
+  for (const name of wb.SheetNames) {
+    const ws = wb.Sheets[name];
+    if (!ws || !ws['!ref']) continue;
+    const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '', raw: true });
+    let h = -1, cN = -1, cT = -1, cU = -1;
+    for (let i = 0; i < rows.length && h < 0; i++) {
+      const cells = rows[i].map(norm);
+      const n = cells.findIndex(c => /^(NOMBRE|ARTICULO|ITEM|DESCRIPCION|INSUMO|EQUIPO)S?$/.test(c));
+      if (n >= 0) {
+        h = i; cN = n;
+        cT = cells.findIndex(c => /^(TIPO|CATEGORIA|CLASE)$/.test(c));
+        cU = cells.findIndex(c => /^(UNIDADES|CANTIDAD|STOCK|EXISTENCIA|DISPONIBLE)$/.test(c));
+      }
+    }
+    if (h < 0) continue;
+    headerFound = true;
+    if (cT < 0) warnings.push('No se encontró la columna "Tipo": todos los artículos de "' + name + '" se cargaron como Insumo.');
+    for (let i = h + 1; i < rows.length; i++) {
+      const nombre = String(rows[i][cN] == null ? '' : rows[i][cN]).replace(/\s+/g, ' ').trim();
+      if (!nombre) continue;
+      const t = cT >= 0 ? norm(rows[i][cT]) : '';
+      let tipo = 'Insumo';
+      if (/^EQUIP/.test(t)) tipo = 'Equipo';
+      else if (t && !/^INSUM/.test(t)) tipoDesconocido++;
+      let stock = '';
+      if (tipo === 'Equipo' && cU >= 0) {
+        const u = parseInt(rows[i][cU], 10);
+        if (u > 0) stock = u;
+      }
+      const k = tipo + '|' + nombre.toLowerCase();
+      if (seen[k]) continue;
+      seen[k] = true;
+      items.push({ nombre, tipo, stock });
+    }
+  }
+  if (!headerFound) warnings.unshift('No se encontró la fila de títulos (Nombre, Tipo, Unidades). Revisa que el archivo tenga el formato de la plantilla.');
+  if (tipoDesconocido) warnings.push(tipoDesconocido + ' artículo(s) tenían un tipo distinto de Insumo o Equipo y se cargaron como Insumo.');
+  return { items, warnings };
+}
+/*PARSECAT_END*/
+
+// ---------- carga ----------
+async function load() {
+  try {
+    const r = await api({ action: 'init' });
+    if (!r.ok) throw new Error(r.error);
+    state.cfg = r.config; state.horario = r.horario; state.reservas = r.reservas; state.catalogo = r.catalogo || [];
+    state.blocks = r.config.blocks.map(b => ({ inicio: b.inicio, fin: b.fin, s: toMin(b.inicio), e: toMin(b.fin) }));
+    if (state.admin) {
+      const a = await api({ action: 'adminList', key: state.admin });
+      if (a.ok) { state.horario = a.horario; state.reservas = a.reservas; }
+    }
+    if (!state.date) state.date = defaultDate();
+    render();
+  } catch (e) {
+    $('sub').textContent = 'No se pudo cargar la agenda. Revisa la URL del servicio.';
+  }
+}
+function defaultDate() {
+  let d = new Date();
+  while (!state.cfg.days.includes(d.getDay())) d = addDays(d, 1);
+  return d;
+}
+
+// ---------- vista ----------
+function render() {
+  $('title').textContent = state.cfg.centro;
+  $('sub').textContent = state.cfg.rooms.length + ' salas · hasta ' + state.cfg.capacity + ' estudiantes por sala';
+  $('banner').innerHTML = DEMO ? '<div class="banner"><b>Modo demostración.</b> Los datos se guardan solo en este navegador y no se envían correos. Clave de administrador: <b>demo</b>. Conecta tu servicio pegando la URL en <code>API_URL</code>.</div>' : '';
+  $('adminBtn').textContent = state.admin ? 'Salir de administrador' : 'Administrador';
+  renderWeek(); renderGrid(); renderAdmin();
+}
+function mondayOf(d) { return addDays(d, -((d.getDay() + 6) % 7)); }
+function freeCount(fecha) {
+  let n = 0;
+  state.blocks.forEach((_, bi) => state.cfg.rooms.forEach(r => { if (slotInfo(fecha, r, bi).type === 'libre') n++; }));
+  return n;
+}
+function renderWeek() {
+  const mon = mondayOf(state.date);
+  const days = state.cfg.days.map(d => addDays(mon, (d + 6) % 7));
+  const a = days[0], b = days[days.length - 1];
+  $('weekLabel').textContent = a.getDate() + ' ' + MONTHS[a.getMonth()].slice(0,3) + ' – ' + b.getDate() + ' ' + MONTHS[b.getMonth()].slice(0,3) + ' ' + b.getFullYear();
+  $('days').style.gridTemplateColumns = 'repeat(' + days.length + ',1fr)';
+  $('days').innerHTML = days.map(d => {
+    const f = ymd(d), n = freeCount(f);
+    return '<button class="day' + (f === ymd(state.date) ? ' sel' : '') + '" data-d="' + f + '"><b>' + DAY_SHORT[d.getDay()] + ' ' + d.getDate() + '</b><span>' + n + ' libres</span></button>';
+  }).join('');
+}
+function classLabel(label) {
+  if (state.admin) return label || 'Clase';
+  return /no disponible/i.test(label || '') ? 'No disponible' : 'Clase';
+}
+function renderGrid() {
+  const f = ymd(state.date), rooms = state.cfg.rooms, d = state.date;
+  let h = '<h2>' + DAY_LONG[d.getDay()] + ' ' + d.getDate() + ' de ' + MONTHS[d.getMonth()] + '</h2>';
+  h += '<table class="grid"><thead><tr><th></th>' + rooms.map(r => '<th>' + esc(r) + '</th>').join('') + '</tr></thead><tbody>';
+  state.blocks.forEach((b, bi) => {
+    h += '<tr><th class="hr">' + b.inicio + ' – ' + b.fin + '</th>';
+    for (const r of rooms) {
+      const i = slotInfo(f, r, bi);
+      if (i.type === 'libre') h += '<td><button class="cell libre" data-room="' + esc(r) + '" data-bi="' + bi + '">Libre</button></td>';
+      else if (i.type === 'reservado') h += '<td><div class="cell reservado">' + (state.admin && i.r.nombre ? esc(i.r.nombre) + '<br><small>' + esc(i.r.cantidad) + ' est.</small>' : 'Reservado') + '</div></td>';
+      else if (i.type === 'clase') h += '<td><div class="cell clase">' + esc(classLabel(i.label)) + '</div></td>';
+      else h += '<td><div class="cell pasado">—</div></td>';
+    }
+    h += '</tr>';
+  });
+  $('grid').innerHTML = h + '</tbody></table>';
+}
+
+// ---------- reservar ----------
+let pending = null;
+function openBooking(room, bi) {
+  const f = ymd(state.date);
+  let max = 0;
+  while (max < state.cfg.maxBlocks && bi + max < state.blocks.length && slotInfo(f, room, bi + max).type === 'libre') max++;
+  pending = { fecha: f, sala: room, bi };
+  $('bDur').innerHTML = Array.from({ length: max }, (_, i) =>
+    '<option value="' + (i + 1) + '">' + (i + 1) + (i ? ' bloques' : ' bloque') + ' · hasta las ' + state.blocks[bi + i].fin + '</option>').join('');
+  $('bQty').max = state.cfg.capacity; $('bQty').value = state.cfg.capacity;
+  $('bErr').hidden = true; $('bSend').disabled = false;
+  $('bItems').innerHTML = ''; $('bOtros').value = ''; $('bFilter').value = ''; $('bItemsBox').open = false;
+  updateWhen();
+  $('bookDlg').showModal();
+}
+function updateWhen() {
+  const d = parseYmd(pending.fecha), n = Number($('bDur').value) || 1;
+  $('bookWhen').textContent = pending.sala + ' · ' + DAY_LONG[d.getDay()] + ' ' + d.getDate() + ' de ' + MONTHS[d.getMonth()] + ' · ' + state.blocks[pending.bi].inicio + ' a ' + state.blocks[pending.bi + n - 1].fin;
+  renderItems();
+}
+$('bDur').onchange = updateWhen;
+
+// Unidades de un equipo ya comprometidas en ese horario (se comparte entre las dos salas)
+function equipUsed(fecha, s, e, id) {
+  let n = 0;
+  for (const r of state.reservas) {
+    if (r.fecha !== fecha || !(toMin(r.inicio) < e && toMin(r.fin) > s)) continue;
+    const eq = r.eq || (r.items || []).filter(i => i.t === 'Equipo');
+    for (const i of eq) if (i.id === id) n += Number(i.c);
+  }
+  return n;
+}
+function renderItems() {
+  const n = Number($('bDur').value) || 1;
+  const s = state.blocks[pending.bi].s, e = state.blocks[pending.bi + n - 1].e;
+  const prev = {};
+  $('bItems').querySelectorAll('input[data-id]').forEach(i => { prev[i.dataset.id] = Number(i.value) || 0; });
+  let h = '';
+  for (const [t, label] of [['Equipo', 'Equipos'], ['Insumo', 'Insumos']]) {
+    const list = state.catalogo.filter(c => c.tipo === t);
+    if (!list.length) continue;
+    h += '<div class="grp">' + label + '</div>';
+    for (const c of list) {
+      let max = 999, note = '';
+      if (t === 'Equipo' && c.stock != null) { max = Math.max(0, c.stock - equipUsed(pending.fecha, s, e, c.id)); note = ' · ' + (max ? 'quedan ' + max : 'no hay unidades en este horario'); }
+      const v = Math.min(prev[c.id] || 0, max);
+      h += '<div class="it" data-name="' + esc(c.nombre.toLowerCase()) + '"><span>' + esc(c.nombre) + '<small>' + note + '</small></span>' +
+        '<input type="number" min="0" max="' + max + '" value="' + v + '" data-id="' + esc(c.id) + '"' + (max === 0 ? ' disabled' : '') + ' aria-label="Cantidad de ' + esc(c.nombre) + '"></div>';
+    }
+  }
+  $('bItems').innerHTML = h || '<p class="mut">Aún no hay artículos en el catálogo. Puedes describir lo que necesitas en el cuadro de abajo.</p>';
+  filterItems(); itemsSummary();
+}
+function filterItems() {
+  const q = $('bFilter').value.trim().toLowerCase();
+  $('bItems').querySelectorAll('.it').forEach(el => { el.hidden = !!q && el.dataset.name.indexOf(q) < 0; });
+}
+function selectedItems() {
+  return [...$('bItems').querySelectorAll('input[data-id]')].map(i => ({ id: i.dataset.id, cantidad: Math.max(0, Math.floor(Number(i.value) || 0)) })).filter(x => x.cantidad > 0);
+}
+function itemsSummary() {
+  const k = selectedItems().length;
+  $('bItemsSum').textContent = 'Insumos y equipos para tu práctica (opcional)' + (k ? ' · ' + k + ' seleccionado' + (k > 1 ? 's' : '') : '');
+}
+$('bFilter').oninput = filterItems;
+$('bItems').oninput = itemsSummary;
+$('bCancel').onclick = () => $('bookDlg').close();
+$('bookForm').onsubmit = async ev => {
+  ev.preventDefault();
+  $('bSend').disabled = true; $('bErr').hidden = true;
+  const n = Number($('bDur').value);
+  try {
+    const r = await api({ action: 'book', fecha: pending.fecha, sala: pending.sala,
+      inicio: state.blocks[pending.bi].inicio, fin: state.blocks[pending.bi + n - 1].fin,
+      nombre: $('bName').value, correo: $('bMail').value, cantidad: Number($('bQty').value), motivo: $('bWhy').value,
+      insumos: selectedItems(), otros: $('bOtros').value });
+    if (!r.ok) throw new Error(r.error);
+    $('bookDlg').close();
+    showOk({ fecha: pending.fecha, sala: pending.sala, inicio: state.blocks[pending.bi].inicio, fin: state.blocks[pending.bi + n - 1].fin,
+      nombre: $('bName').value, motivo: $('bWhy').value, correo: $('bMail').value });
+    load();
+  } catch (e) {
+    $('bErr').textContent = e.message || 'No se pudo reservar.'; $('bErr').hidden = false; $('bSend').disabled = false;
+    load();
+  }
+};
+// ---------- agregar la reserva al calendario de quien reserva ----------
+/*CAL_START*/
+// Convierte una hora de pared de una zona horaria (ej. Guayaquil) a un instante UTC
+function zonedToUtc(fecha, hora, tz) {
+  const f = fecha.split('-').map(Number), h = hora.split(':').map(Number);
+  const guess = Date.UTC(f[0], f[1] - 1, f[2], h[0], h[1]);
+  const p = new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', second: '2-digit' }).formatToParts(new Date(guess)).reduce((a, x) => (a[x.type] = x.value, a), {});
+  const asLocal = Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute, +p.second);
+  return new Date(guess - (asLocal - guess));
+}
+const icsDate = d => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+function eventData(ev, centro, tz) {
+  const start = zonedToUtc(ev.fecha, ev.inicio, tz), end = zonedToUtc(ev.fecha, ev.fin, tz);
+  return {
+    start, end,
+    title: centro + ' · ' + ev.sala,
+    location: centro + ' – ' + ev.sala,
+    details: 'Reserva a nombre de ' + ev.nombre + (ev.motivo ? '\nActividad: ' + ev.motivo : '')
+  };
+}
+function googleCalUrl(d) {
+  return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(d.title) +
+    '&dates=' + icsDate(d.start) + '/' + icsDate(d.end) + '&details=' + encodeURIComponent(d.details) + '&location=' + encodeURIComponent(d.location);
+}
+function buildIcs(d, uid) {
+  const esc = s => String(s).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Agenda Simulacion//ES', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'BEGIN:VEVENT',
+    'UID:' + uid + '@agenda-simulacion', 'DTSTAMP:' + icsDate(new Date()), 'DTSTART:' + icsDate(d.start), 'DTEND:' + icsDate(d.end),
+    'SUMMARY:' + esc(d.title), 'LOCATION:' + esc(d.location), 'DESCRIPTION:' + esc(d.details), 'END:VEVENT', 'END:VCALENDAR'].join('\r\n') + '\r\n';
+}
+/*CAL_END*/
+let lastOk = null;
+function showOk(ev) {
+  const d = eventData(ev, state.cfg.centro, state.cfg.tz || 'America/Guayaquil');
+  lastOk = { d, uid: rid() };
+  const dt = parseYmd(ev.fecha);
+  $('okInfo').textContent = ev.sala + ' · ' + DAY_LONG[dt.getDay()] + ' ' + dt.getDate() + ' de ' + MONTHS[dt.getMonth()] + ' · ' + ev.inicio + ' a ' + ev.fin;
+  $('okMail').textContent = DEMO ? 'Demostración: no se envían correos.' : 'Te enviamos la confirmación a ' + ev.correo + ' con un archivo de calendario adjunto.';
+  $('okGoogle').href = googleCalUrl(d);
+  $('okDlg').showModal();
+}
+$('okClose').onclick = () => $('okDlg').close();
+$('okIcs').onclick = () => {
+  if (!lastOk) return;
+  const url = URL.createObjectURL(new Blob([buildIcs(lastOk.d, lastOk.uid)], { type: 'text/calendar' }));
+  const a = document.createElement('a'); a.href = url; a.download = 'reserva-simulacion.ics';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+};
+let tt;
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 5000); }
+
+// ---------- navegación ----------
+$('prev').onclick = () => { state.date = addDays(state.date, -7); render(); };
+$('next').onclick = () => { state.date = addDays(state.date, 7); render(); };
+$('today').onclick = () => { state.date = defaultDate(); render(); };
+$('days').onclick = e => { const b = e.target.closest('[data-d]'); if (b) { state.date = parseYmd(b.dataset.d); render(); } };
+$('grid').onclick = e => { const b = e.target.closest('.cell.libre'); if (b) openBooking(b.dataset.room, Number(b.dataset.bi)); };
+
+// ---------- administrador ----------
+$('adminBtn').onclick = () => {
+  if (state.admin) { state.admin = null; load(); return; }
+  $('lKey').value = ''; $('lErr').hidden = true; $('loginDlg').showModal();
+};
+$('lCancel').onclick = () => $('loginDlg').close();
+$('loginForm').onsubmit = async ev => {
+  ev.preventDefault();
+  const key = $('lKey').value;
+  try {
+    const r = await api({ action: 'adminList', key });
+    if (!r.ok) throw new Error(r.error);
+    state.admin = key; $('loginDlg').close(); await load();
+  } catch (e) { $('lErr').textContent = e.message || 'No se pudo entrar.'; $('lErr').hidden = false; }
+};
+async function adminDo(payload) {
+  const r = await api({ ...payload, key: state.admin });
+  if (!r.ok) { toast(r.error || 'Error'); return null; }
+  await load(); return r;
+}
+function renderAdmin() {
+  const box = $('admin');
+  if (!state.admin) { box.hidden = true; box.innerHTML = ''; return; }
+  box.hidden = false;
+  const cfg = state.cfg;
+  const clases = [...state.horario].sort((a, b) => a.dia - b.dia || a.inicio.localeCompare(b.inicio) || a.sala.localeCompare(b.sala));
+  const res = [...state.reservas].sort((a, b) => (a.fecha + a.inicio).localeCompare(b.fecha + b.inicio));
+  const optIni = state.blocks.map(b => '<option value="' + b.inicio + '">' + b.inicio + '</option>').join('');
+  const optFin = state.blocks.map(b => '<option value="' + b.fin + '">' + b.fin + '</option>').join('');
+  box.innerHTML =
+    '<div class="card"><h2>Horario del semestre (clases fijas)</h2>' +
+    '<p class="mut" style="margin-top:0">Estos bloques se repiten cada semana y no se pueden reservar. Todo lo demás queda disponible.</p>' +
+    '<div class="importbox"><b>Cargar desde Excel</b>' +
+      '<p class="mut">Sube el horario con el mismo formato de tu archivo de ejemplo: un bloque por día (LUNES, MARTES…), con una columna por sala. Antes de cargarlo verás una vista previa.</p>' +
+      '<label class="filebtn ghost">Elegir archivo .xlsx<input type="file" id="xlsxInput" accept=".xlsx,.xls" hidden></label></div>' +
+    (clases.length ? '<table class="list"><tr><th>Día</th><th>Horario</th><th>Sala</th><th>Clase</th><th></th></tr>' +
+      clases.map(c => '<tr><td>' + DAY_LONG[c.dia] + '</td><td>' + esc(c.inicio) + '–' + esc(c.fin) + '</td><td>' + esc(c.sala) + '</td><td>' + esc(c.etiqueta) + '</td><td><button class="ghost small danger" data-act="delClass" data-id="' + esc(c.id) + '">Quitar</button></td></tr>').join('') + '</table>'
+      : '<p class="mut">Aún no hay clases cargadas: todo el horario está disponible.</p>') +
+    '<form class="inline" id="addClass">' +
+      '<label>Día<select name="dia">' + cfg.days.map(d => '<option value="' + d + '">' + DAY_LONG[d] + '</option>').join('') + '</select></label>' +
+      '<label>Desde<select name="inicio">' + optIni + '</select></label>' +
+      '<label>Hasta<select name="fin">' + optFin + '</select></label>' +
+      '<label>Sala<select name="sala">' + cfg.rooms.map(r => '<option>' + esc(r) + '</option>').join('') + '<option>Ambas</option></select></label>' +
+      '<label>Clase<input name="etiqueta" maxlength="150" placeholder="Ej. Enfermería I"></label>' +
+      '<button class="primary">Agregar una clase</button></form>' +
+    '<div class="row" style="justify-content:flex-start;margin-top:14px"><button class="ghost danger small" data-act="newSem">Nuevo semestre: borrar todas las clases</button></div></div>' +
+    '<div class="card"><h2>Catálogo de insumos y equipos</h2>' +
+    '<p class="mut" style="margin-top:0">Es la lista que ven quienes reservan para pedir materiales. En los equipos puedes indicar cuántas unidades hay: no se podrán pedir más de las disponibles en un mismo horario (las dos salas comparten los equipos).</p>' +
+    '<div class="importbox"><b>Cargar desde Excel</b>' +
+      '<p class="mut">Columnas: <b>Nombre</b>, <b>Tipo</b> (Insumo o Equipo) y <b>Unidades</b> (solo equipos, opcional). Verás una vista previa antes de cargarlo.</p>' +
+      '<label class="filebtn ghost">Elegir archivo .xlsx<input type="file" id="catInput" accept=".xlsx,.xls" hidden></label></div>' +
+    (state.catalogo.length ? '<div class="scroll"><table class="list"><tr><th>Nombre</th><th>Tipo</th><th>Unidades</th><th></th></tr>' +
+      state.catalogo.map(c => '<tr><td>' + esc(c.nombre) + '</td><td>' + esc(c.tipo) + '</td><td>' + (c.stock != null ? esc(c.stock) : '—') + '</td><td><button class="ghost small danger" data-act="delItem" data-id="' + esc(c.id) + '">Quitar</button></td></tr>').join('') + '</table></div>'
+      : '<p class="mut">El catálogo está vacío. Carga un Excel o agrega artículos uno por uno.</p>') +
+    '<form class="inline" id="addItem">' +
+      '<label>Nombre<input name="nombre" required maxlength="100" placeholder="Ej. Maniquí de RCP"></label>' +
+      '<label>Tipo<select name="tipo"><option>Equipo</option><option>Insumo</option></select></label>' +
+      '<label>Unidades (equipos)<input name="stock" type="number" min="1" max="999" placeholder="Sin límite"></label>' +
+      '<button class="primary">Agregar artículo</button></form></div>' +
+    '<div class="card"><h2>Reservas próximas</h2>' +
+    (res.length ? '<table class="list"><tr><th>Fecha</th><th>Hora</th><th>Sala</th><th>Quién y qué pidió</th><th>Est.</th><th></th></tr>' +
+      res.map(r => '<tr><td>' + esc(r.fecha) + '</td><td>' + esc(r.inicio) + '–' + esc(r.fin) + '</td><td>' + esc(r.sala) + '</td><td>' + esc(r.nombre) + '<br><small class="mut">' + esc(r.correo) + (r.motivo ? ' · ' + esc(r.motivo) : '') + '</small>' + (r.pedido ? '<br><small>🧰 ' + esc(r.pedido) + '</small>' : '') + '</td><td>' + esc(r.cantidad) + '</td><td><button class="ghost small danger" data-act="cancel" data-id="' + esc(r.id) + '">Cancelar</button></td></tr>').join('') + '</table>'
+      : '<p class="mut">No hay reservas próximas.</p>') + '</div>';
+}
+$('admin').onclick = async e => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  if (b.dataset.act === 'delClass') { if (confirm('¿Quitar esta clase del horario?')) await adminDo({ action: 'adminDeleteClass', id: b.dataset.id }); }
+  if (b.dataset.act === 'cancel') { if (confirm('¿Cancelar esta reserva? Se avisará por correo a quien reservó.')) await adminDo({ action: 'adminCancel', id: b.dataset.id }); }
+  if (b.dataset.act === 'newSem') { if (confirm('Esto borra TODAS las clases fijas del horario actual. Las reservas no se tocan. ¿Continuar?')) await adminDo({ action: 'adminNewSemester' }); }
+  if (b.dataset.act === 'delItem') { if (confirm('¿Quitar este artículo del catálogo? Las reservas ya hechas conservan lo que pidieron.')) await adminDo({ action: 'adminCatDelete', id: b.dataset.id }); }
+};
+$('admin').onsubmit = async e => {
+  e.preventDefault();
+  if (e.target.id === 'addItem') {
+    const f = new FormData(e.target);
+    await adminDo({ action: 'adminCatAdd', nombre: f.get('nombre'), tipo: f.get('tipo'), stock: f.get('stock') });
+    return;
+  }
+  if (e.target.id !== 'addClass') return;
+  const f = new FormData(e.target);
+  if (toMin(f.get('fin')) <= toMin(f.get('inicio'))) { toast('La hora "Hasta" debe ser posterior a "Desde".'); return; }
+  const r = await adminDo({ action: 'adminAddClass', dia: f.get('dia'), inicio: f.get('inicio'), fin: f.get('fin'), sala: f.get('sala'), etiqueta: f.get('etiqueta') });
+  if (r && r.conflictos) toast('Ojo: esta clase choca con ' + r.conflictos + ' reserva(s) ya hecha(s). Revísalas abajo.');
+};
+
+// ---------- importar desde Excel (horario y catálogo) ----------
+let pendingImport = null;
+$('admin').onchange = e => {
+  if (e.target.id !== 'xlsxInput' && e.target.id !== 'catInput') return;
+  const kind = e.target.id === 'catInput' ? 'catalogo' : 'horario';
+  const file = e.target.files && e.target.files[0];
+  e.target.value = '';
+  if (file) handleXlsx(file, kind);
+};
+async function handleXlsx(file, kind) {
+  kind = kind || 'horario';
+  if (typeof XLSX === 'undefined') { toast('No se pudo cargar el lector de Excel. Revisa tu conexión a internet y recarga la página.'); return; }
+  try {
+    const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+    if (kind === 'catalogo') {
+      const res = parseCatalog(XLSX, wb);
+      if (!res.items.length) { toast(res.warnings[0] || 'No se encontraron artículos en el archivo.'); return; }
+      showImport('catalogo', res.items, res.warnings, file.name);
+      return;
+    }
+    const res = parseSchedule(XLSX, wb, state.cfg.rooms);
+    if (!res.clases.length) { toast(res.warnings[0] || 'No se encontraron clases en el archivo.'); return; }
+    const aligned = c => state.blocks.some(b => b.inicio === c.inicio) && state.blocks.some(b => b.fin === c.fin);
+    const off = res.clases.filter(c => !aligned(c)).length;
+    if (off) res.warnings.push(off + ' bloque(s) no coinciden con los horarios institucionales configurados; se cargarán igual.');
+    showImport('horario', res.clases, res.warnings, file.name);
+  } catch (err) { toast('No se pudo leer el archivo: ' + (err.message || err)); }
+}
+function showImport(kind, rows, warnings, name) {
+  pendingImport = { kind, rows };
+  if (kind === 'catalogo') {
+    const eq = rows.filter(c => c.tipo === 'Equipo').length;
+    $('impTitle').textContent = 'Revisar catálogo antes de cargarlo';
+    $('impSummary').textContent = name + ' · ' + rows.length + ' artículos (' + eq + ' equipos, ' + (rows.length - eq) + ' insumos).';
+    $('impTable').innerHTML = '<tr><th>Nombre</th><th>Tipo</th><th>Unidades</th></tr>' +
+      rows.map(c => '<tr><td>' + esc(c.nombre) + '</td><td>' + esc(c.tipo) + '</td><td>' + (c.stock === '' ? '—' : esc(c.stock)) + '</td></tr>').join('');
+    $('impReplaceTxt').textContent = 'Reemplazar el catálogo actual (si no, se suman los artículos nuevos)';
+    $('impSend').textContent = 'Cargar catálogo';
+  } else {
+    const sorted = [...rows].sort((a, b) => a.dia - b.dia || a.inicio.localeCompare(b.inicio) || a.sala.localeCompare(b.sala));
+    $('impTitle').textContent = 'Revisar horario antes de cargarlo';
+    $('impSummary').textContent = name + ' · ' + sorted.length + ' bloques ocupados encontrados.';
+    $('impTable').innerHTML = '<tr><th>Día</th><th>Horario</th><th>Sala</th><th>Clase</th></tr>' +
+      sorted.map(c => '<tr><td>' + DAY_LONG[c.dia] + '</td><td>' + esc(c.inicio) + '–' + esc(c.fin) + '</td><td>' + esc(c.sala) + '</td><td>' + esc(c.etiqueta) + '</td></tr>').join('');
+    $('impReplaceTxt').textContent = 'Reemplazar el horario actual (recomendado al empezar un semestre)';
+    $('impSend').textContent = 'Cargar horario';
+  }
+  $('impWarn').hidden = !warnings.length; $('impWarn').textContent = warnings.join(' ');
+  $('impErr').hidden = true; $('impSend').disabled = false; $('impReplace').checked = true;
+  $('impDlg').showModal();
+}
+$('impCancel').onclick = () => $('impDlg').close();
+$('impForm').onsubmit = async ev => {
+  ev.preventDefault();
+  $('impSend').disabled = true; $('impErr').hidden = true;
+  try {
+    const isCat = pendingImport.kind === 'catalogo';
+    const r = await api(isCat
+      ? { action: 'adminCatImport', key: state.admin, items: pendingImport.rows, reemplazar: $('impReplace').checked }
+      : { action: 'adminImport', key: state.admin, clases: pendingImport.rows, reemplazar: $('impReplace').checked });
+    if (!r.ok) throw new Error(r.error);
+    $('impDlg').close();
+    toast(isCat ? 'Catálogo cargado: ' + r.importadas + ' artículos.'
+      : 'Horario cargado: ' + r.importadas + ' bloques.' + (r.conflictos ? ' Ojo: ' + r.conflictos + ' reserva(s) ya hechas chocan con él.' : ''));
+    await load();
+  } catch (err) { $('impErr').textContent = err.message || 'No se pudo cargar.'; $('impErr').hidden = false; $('impSend').disabled = false; }
+};
+
+load();
+</script>
+</body>
+</html>
