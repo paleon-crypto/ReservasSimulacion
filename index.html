@@ -212,8 +212,17 @@ function slotInfo(fecha, sala, bi) {
 // ---------- API (real o demostración) ----------
 async function api(payload) {
   if (DEMO) return demoApi(payload);
-  const r = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) });
-  return r.json();
+  let r;
+  try {
+    r = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) });
+  } catch (e) {
+    throw new Error('No se pudo conectar con el servicio de Google. Casi siempre significa que no está publicado con acceso para "Cualquier persona" o que falta autorizarlo.');
+  }
+  if (!r.ok) throw new Error('El servicio respondió con el error ' + r.status + '.');
+  const txt = await r.text();
+  try { return JSON.parse(txt); } catch (e) {
+    throw new Error('El servicio no devolvió datos válidos. Revisa en Apps Script → Ejecuciones si hay un error, y que hayas publicado una Nueva versión.');
+  }
 }
 
 const DEMO_CFG = {
@@ -407,7 +416,7 @@ async function load() {
     if (!state.date) state.date = defaultDate();
     render();
   } catch (e) {
-    $('sub').textContent = 'No se pudo cargar la agenda. Revisa la URL del servicio.';
+    $('sub').textContent = 'No se pudo cargar la agenda. ' + ((e && e.message) || 'Revisa la URL del servicio.');
   }
 }
 function defaultDate() {
