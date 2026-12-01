@@ -75,6 +75,10 @@ dialog form{display:grid;gap:10px}
 a.ghost{display:inline-block;text-decoration:none;color:var(--ink);font:inherit}
 .okmark{font-size:2rem;line-height:1;color:var(--brand)}
 .btnrow{display:flex;gap:8px;flex-wrap:wrap}
+.loading{display:flex;align-items:center;gap:10px;padding:28px 8px;color:var(--mut)}
+.spin{flex:none;width:18px;height:18px;border:3px solid var(--line);border-top-color:var(--brand);border-radius:50%;animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation:none}}
 </style>
 </head>
 <body>
@@ -99,7 +103,7 @@ a.ghost{display:inline-block;text-decoration:none;color:var(--ink);font:inherit}
     <span><i style="background:var(--res)"></i>Reservado</span>
     <span><i style="background:var(--cls)"></i>Clase del semestre / no disponible</span>
   </div>
-  <div id="grid"></div>
+  <div id="grid"><div class="loading" role="status"><span class="spin" aria-hidden="true"></span><span>Cargando horarios… la primera vez puede tardar unos segundos.</span></div></div>
   <section id="admin" hidden></section>
 </main>
 
@@ -403,20 +407,39 @@ function parseCatalog(XLSX, wb) {
 /*PARSECAT_END*/
 
 // ---------- carga ----------
+const CACHE_KEY = 'agenda_cache_v1_' + API_URL.slice(-20);
+function readCache() { try { const c = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null'); return c && c.ok && c.config ? c : null; } catch (e) { return null; } }
+function writeCache(r) { try { localStorage.setItem(CACHE_KEY, JSON.stringify(r)); } catch (e) {} }
+function applyInit(r) {
+  state.cfg = r.config; state.horario = r.horario; state.reservas = r.reservas; state.catalogo = r.catalogo || [];
+  state.blocks = r.config.blocks.map(b => ({ inicio: b.inicio, fin: b.fin, s: toMin(b.inicio), e: toMin(b.fin) }));
+}
+// Google a veces tarda en "despertar" el servicio: un reintento evita que falle la primera vez
+const retry = async fn => { try { return await fn(); } catch (e) { await new Promise(res => setTimeout(res, 1500)); return fn(); } };
+function busy() { if (state.cfg && $('sub').textContent.indexOf('actualizando') < 0) $('sub').textContent += ' · actualizando…'; }
+let firstLoad = true;
 async function load() {
+  if (firstLoad) {
+    firstLoad = false;
+    // al abrir la página se ve al instante lo último que se vio, mientras llega lo nuevo
+    const c = DEMO ? null : readCache();
+    if (c) { applyInit(c); if (!state.date) state.date = defaultDate(); render(); }
+  }
+  busy();
   try {
-    const r = await api({ action: 'init' });
+    const [r, a] = await Promise.all([
+      retry(() => api({ action: 'init' })),
+      state.admin ? api({ action: 'adminList', key: state.admin }).catch(() => null) : null
+    ]);
     if (!r.ok) throw new Error(r.error);
-    state.cfg = r.config; state.horario = r.horario; state.reservas = r.reservas; state.catalogo = r.catalogo || [];
-    state.blocks = r.config.blocks.map(b => ({ inicio: b.inicio, fin: b.fin, s: toMin(b.inicio), e: toMin(b.fin) }));
-    if (state.admin) {
-      const a = await api({ action: 'adminList', key: state.admin });
-      if (a.ok) { state.horario = a.horario; state.reservas = a.reservas; }
-    }
+    if (!DEMO) writeCache(r);   // solo datos públicos: los del administrador nunca se guardan en el navegador
+    applyInit(r);
+    if (a && a.ok) { state.horario = a.horario; state.reservas = a.reservas; }
     if (!state.date) state.date = defaultDate();
     render();
   } catch (e) {
-    $('sub').textContent = 'No se pudo cargar la agenda. ' + ((e && e.message) || 'Revisa la URL del servicio.');
+    const msg = (e && e.message) || 'Revisa la URL del servicio.';
+    $('sub').textContent = state.cfg ? 'No se pudo actualizar; se muestra lo último guardado. ' + msg : 'No se pudo cargar la agenda. ' + msg;
   }
 }
 function defaultDate() {
@@ -627,11 +650,16 @@ $('lCancel').onclick = () => $('loginDlg').close();
 $('loginForm').onsubmit = async ev => {
   ev.preventDefault();
   const key = $('lKey').value;
+  const btn = $('loginForm').querySelector('.primary'), txt = btn.textContent;
+  btn.disabled = true; btn.textContent = 'Entrando…'; $('lErr').hidden = true;
   try {
     const r = await api({ action: 'adminList', key });
     if (!r.ok) throw new Error(r.error);
-    state.admin = key; $('loginDlg').close(); await load();
+    // se muestra enseguida con lo que ya llegó; load() lo refresca por detrás
+    state.admin = key; state.horario = r.horario; state.reservas = r.reservas;
+    $('loginDlg').close(); render(); load();
   } catch (e) { $('lErr').textContent = e.message || 'No se pudo entrar.'; $('lErr').hidden = false; }
+  finally { btn.disabled = false; btn.textContent = txt; }
 };
 async function adminDo(payload) {
   const r = await api({ ...payload, key: state.admin });
