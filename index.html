@@ -40,6 +40,7 @@ table.grid th.hr{text-align:left;white-space:nowrap;padding-right:8px;width:1%}
 .cell.libre:hover{outline:2px solid var(--brand)}
 .cell.reservado{background:var(--res);border-color:var(--res-b);color:var(--ink);cursor:default}
 .cell.pasado{opacity:.45;cursor:default}
+.cell.pronto{opacity:.6;cursor:default;font-size:.72rem;line-height:1.2;background:repeating-linear-gradient(135deg,transparent 0 6px,rgba(0,0,0,.04) 6px 12px)}
 .cell.clase{cursor:default;font-size:.74rem}
 table.list{width:100%;border-collapse:collapse;font-size:.9rem}
 table.list td,table.list th{padding:7px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
@@ -208,8 +209,12 @@ function slotInfo(fecha, sala, bi) {
   const b = state.blocks[bi];
   const x = blocker(state.horario, state.reservas, fecha, sala, b.s, b.e);
   if (x) return x;
-  const d = parseYmd(fecha);
-  if (new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, b.s) < new Date()) return { type: 'pasado' };
+  // Se compara el instante real de inicio (hora de Guayaquil) con el momento actual
+  const ini = zonedToUtc(fecha, b.inicio, state.cfg.tz || 'America/Guayaquil').getTime(), ahora = Date.now();
+  if (ini < ahora) return { type: 'pasado' };
+  // Regla de anticipación: el administrador puede reservar igual
+  const minH = state.cfg.minHoras == null ? 48 : Number(state.cfg.minHoras);
+  if (!state.admin && minH > 0 && ini - ahora < minH * 3600000) return { type: 'pronto' };
   return { type: 'libre' };
 }
 
@@ -230,7 +235,7 @@ async function api(payload) {
 }
 
 const DEMO_CFG = {
-  centro: 'Centro de Simulación (demo)', rooms: ['Simulación 1', 'Simulación 2'], capacity: 10, maxBlocks: 3, days: [1,2,3,4,5,6], tz: 'America/Guayaquil',
+  centro: 'Centro de Simulación (demo)', rooms: ['Simulación 1', 'Simulación 2'], capacity: 10, maxBlocks: 3, days: [1,2,3,4,5,6], tz: 'America/Guayaquil', minHoras: 48,
   blocks: [['07:30','09:00'],['09:15','10:45'],['11:00','12:30'],['12:45','14:15'],['14:30','16:00'],['16:15','17:45'],['18:15','19:45'],['20:00','21:30']]
     .map(b => ({ inicio: b[0], fin: b[1] }))
 };
@@ -451,12 +456,13 @@ function defaultDate() {
 // ---------- vista ----------
 function render() {
   $('title').textContent = state.cfg.centro;
-  $('sub').textContent = state.cfg.rooms.length + ' salas · hasta ' + state.cfg.capacity + ' estudiantes por sala';
+  $('sub').textContent = state.cfg.rooms.length + ' salas · hasta ' + state.cfg.capacity + ' estudiantes por sala' + (minHoras() > 0 ? ' · reservas con ' + minHoras() + ' h de anticipación (preparación de materiales)' : '');
   $('banner').innerHTML = DEMO ? '<div class="banner"><b>Modo demostración.</b> Los datos se guardan solo en este navegador y no se envían correos. Clave de administrador: <b>demo</b>. Conecta tu servicio pegando la URL en <code>API_URL</code>.</div>' : '';
   $('adminBtn').textContent = state.admin ? 'Salir de administrador' : 'Administrador';
   renderWeek(); renderGrid(); renderAdmin();
 }
 function mondayOf(d) { return addDays(d, -((d.getDay() + 6) % 7)); }
+function minHoras() { return state.cfg.minHoras == null ? 48 : Number(state.cfg.minHoras); }
 function freeCount(fecha) {
   let n = 0;
   state.blocks.forEach((_, bi) => state.cfg.rooms.forEach(r => { if (slotInfo(fecha, r, bi).type === 'libre') n++; }));
@@ -488,6 +494,7 @@ function renderGrid() {
       if (i.type === 'libre') h += '<td><button class="cell libre" data-room="' + esc(r) + '" data-bi="' + bi + '">Libre</button></td>';
       else if (i.type === 'reservado') h += '<td><div class="cell reservado">' + (state.admin && i.r.nombre ? esc(i.r.nombre) + '<br><small>' + esc(i.r.cantidad) + ' est.</small>' : 'Reservado') + '</div></td>';
       else if (i.type === 'clase') h += '<td><div class="cell clase">' + esc(classLabel(i.label)) + '</div></td>';
+      else if (i.type === 'pronto') h += '<td><div class="cell pronto" title="Las reservas requieren al menos ' + minHoras() + ' horas de anticipación">Con menos de ' + minHoras() + ' h</div></td>';
       else h += '<td><div class="cell pasado">—</div></td>';
     }
     h += '</tr>';
@@ -570,7 +577,7 @@ $('bookForm').onsubmit = async ev => {
     const r = await api({ action: 'book', fecha: pending.fecha, sala: pending.sala,
       inicio: state.blocks[pending.bi].inicio, fin: state.blocks[pending.bi + n - 1].fin,
       nombre: $('bName').value, correo: $('bMail').value, cantidad: Number($('bQty').value), motivo: $('bWhy').value,
-      insumos: selectedItems(), otros: $('bOtros').value });
+      insumos: selectedItems(), otros: $('bOtros').value, key: state.admin || undefined });
     if (!r.ok) throw new Error(r.error);
     $('bookDlg').close();
     showOk({ fecha: pending.fecha, sala: pending.sala, inicio: state.blocks[pending.bi].inicio, fin: state.blocks[pending.bi + n - 1].fin,
